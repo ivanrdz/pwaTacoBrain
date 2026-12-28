@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { almacen } from '../data/almacen';
-import { guardarCompra } from '../data/operaciones';
-import { CATEGORIAS, NOMBRE_CATEGORIA, type Categoria, type Cuenta, type Insumo, type ItemCompra } from '../data/tipos';
+import { borrarCompra, guardarCompra } from '../data/operaciones';
+import { CATEGORIAS, NOMBRE_CATEGORIA, type Categoria, type Cuenta, type Gasto, type Insumo, type ItemCompra } from '../data/tipos';
 import { dinero } from '../lib/dinero';
-import { fechaBonita, fechaISO } from '../lib/fechas';
+import { fechaBonita, fechaISO, rangoDe } from '../lib/fechas';
 import { nuevoId } from '../lib/id';
 import { comprimirFoto } from '../lib/imagen';
+import { ticketParecido } from '../lib/validaciones';
 import { Encabezado } from '../componentes/Encabezado';
 import { EditorRenglon } from '../componentes/EditorRenglon';
 import { Icono } from '../componentes/Icono';
@@ -30,10 +31,23 @@ export function FotoTicket({ regresar }: { regresar: () => void }) {
   const [problema, setProblema] = useState<string | null>(null);
   const [teclado, setTeclado] = useState(false);
   const [guardando, setGuardando] = useState(false);
-  const [gastadoHoy, setGastadoHoy] = useState<number | null>(null);
+  const [gastosHoy, setGastosHoy] = useState<Gasto[]>([]);
+  const [quitando, setQuitando] = useState<string | null>(null);
+
+  async function cargarGastosHoy() {
+    const r = rangoDe('hoy');
+    try {
+      const g = await a.gastosEntre(r.desde, r.hasta);
+      setGastosHoy([...g].sort((x, y) => y.creadoEn.localeCompare(x.creadoEn)));
+    } catch {
+      /* la lista es de apoyo: si no carga, se puede seguir registrando */
+    }
+  }
 
   useEffect(() => {
     a.listarInsumos().then(setInsumos).catch(() => undefined);
+    void cargarGastosHoy();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [a]);
 
   useEffect(
@@ -81,15 +95,21 @@ export function FotoTicket({ regresar }: { regresar: () => void }) {
     if (!total || guardando) return;
     setGuardando(true);
     try {
+      // Prevenir el error más común: registrar dos veces el mismo ticket (heurística 05)
+      const r = rangoDe('hoy');
+      const mismoDia = fecha === fechaISO(r.desde) ? gastosHoy : await a.gastosEntre(new Date(`${fecha}T00:00:00`), new Date(new Date(`${fecha}T00:00:00`).getTime() + 86_400_000));
+      const parecido = ticketParecido(mismoDia, { fecha, total, proveedor });
+      if (parecido && !window.confirm(`Ya registraste un ticket de ${dinero(parecido.total)}${parecido.proveedor ? ` de ${parecido.proveedor}` : ''} ese día. ¿Es otro ticket distinto?`)) {
+        setGuardando(false);
+        return;
+      }
       const comprimida = foto && a.modo === 'nube' && navigator.onLine ? await comprimirFoto(foto) : undefined;
       await guardarCompra(
         a,
         { id: nuevoId(), proveedor: proveedor.trim(), fecha, total, creadoEn: new Date().toISOString(), categoria, cuenta, items: categoria === 'insumos' ? items : [] },
         comprimida
       );
-      const hoy = new Date();
-      const gastos = await a.gastosEntre(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()), new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1));
-      setGastadoHoy(gastos.reduce((s, g) => s + g.total, 0));
+      await cargarGastosHoy();
       navigator.vibrate?.(60);
       setPaso('guardado');
     } catch {
@@ -98,6 +118,22 @@ export function FotoTicket({ regresar }: { regresar: () => void }) {
       setGuardando(false);
     }
   }
+
+  async function quitarGasto(g: Gasto) {
+    if (quitando) return;
+    if (!window.confirm(`¿Quitar el gasto de ${dinero(g.total)}${g.proveedor ? ` de ${g.proveedor}` : ''}? También se saca del inventario.`)) return;
+    setQuitando(g.id);
+    try {
+      await borrarCompra(a, g.id);
+      setGastosHoy((l) => l.filter((x) => x.id !== g.id));
+    } catch {
+      setProblema('No se pudo quitar el gasto. Intenta otra vez.');
+    } finally {
+      setQuitando(null);
+    }
+  }
+
+  const gastadoHoy = gastosHoy.length > 0 ? gastosHoy.reduce((s, g) => s + g.total, 0) : null;
 
   function otraFoto() {
     setPaso('listo');
@@ -121,12 +157,14 @@ export function FotoTicket({ regresar }: { regresar: () => void }) {
       {paso === 'listo' && (
         <button type="button" className="zona-foto" onClick={() => entrada.current?.click()}>
           <span className="circulo-camara">
-            <Icono nombre="camara" tam={64} grosor={1.8} />
+            <Icono nombre="camara" tam={56} />
           </span>
           <span className="zona-foto-titulo">Tomar foto</span>
           <span className="zona-foto-sub">Pon el ticket sobre la mesa y toca el botón</span>
         </button>
       )}
+
+
 
       {paso === 'leyendo' && (
         <div className="zona-leyendo">
@@ -155,7 +193,7 @@ export function FotoTicket({ regresar }: { regresar: () => void }) {
               <span className="ficha-etiqueta">Total</span>
               <button type="button" className="ficha-total" onClick={() => setTeclado(true)}>
                 {total ? dinero(total) : 'Escribir'}
-                <Icono nombre="lapiz" tam={22} />
+                <Icono nombre="lapiz" />
               </button>
             </div>
           </div>
@@ -175,10 +213,10 @@ export function FotoTicket({ regresar }: { regresar: () => void }) {
             <span className="campo-etiqueta">¿Con qué pagaste?</span>
             <div className="segmentos" role="radiogroup" aria-label="Con qué pagaste">
               <button type="button" role="radio" aria-checked={cuenta === 'efectivo'} className={cuenta === 'efectivo' ? 'segmento elegido' : 'segmento'} onClick={() => setCuenta('efectivo')}>
-                <Icono nombre="billete" tam={22} /> Efectivo
+                <Icono nombre="billete" /> Efectivo
               </button>
               <button type="button" role="radio" aria-checked={cuenta === 'banco'} className={cuenta === 'banco' ? 'segmento elegido' : 'segmento'} onClick={() => setCuenta('banco')}>
-                <Icono nombre="banco" tam={22} /> Banco o tarjeta
+                <Icono nombre="banco" /> Banco o tarjeta
               </button>
             </div>
           </div>
@@ -203,7 +241,7 @@ export function FotoTicket({ regresar }: { regresar: () => void }) {
                 <p className="nota">Los renglones suman {dinero(sumaRenglones)}; el total del ticket se reparte entre ellos.</p>
               )}
               <button type="button" className="btn btn-claro" onClick={() => setEditando('nuevo')}>
-                <Icono nombre="mas" tam={24} grosor={2.6} />
+                <Icono nombre="mas" />
                 Agregar lo que compraste
               </button>
               {items.length === 0 && <p className="nota">Si no agregas nada, esta compra cuenta directo como costo.</p>}
@@ -212,7 +250,7 @@ export function FotoTicket({ regresar }: { regresar: () => void }) {
 
           {vista && <img src={vista} alt="Foto del ticket" className="miniatura-confirmar" />}
           <button type="button" className="btn btn-verde btn-alto" onClick={guardar} disabled={!total || guardando}>
-            <Icono nombre="palomita" tam={30} grosor={2.6} />
+            <Icono nombre="palomita" />
             {guardando ? 'Guardando…' : 'Sí, guardar'}
           </button>
           <button type="button" className="btn btn-claro" onClick={otraFoto}>
@@ -224,10 +262,9 @@ export function FotoTicket({ regresar }: { regresar: () => void }) {
       {paso === 'guardado' && (
         <div className="guardado">
           <span className="circulo-ok">
-            <Icono nombre="palomita" tam={64} grosor={2.6} />
+            <Icono nombre="palomita" tam={56} />
           </span>
           <div className="zona-foto-titulo">Gasto guardado</div>
-          {gastadoHoy !== null && <div className="guardado-sub">Gastos de hoy: {dinero(gastadoHoy)}</div>}
           <button type="button" className="btn btn-acento btn-ancho" onClick={otraFoto}>
             Otra foto
           </button>
@@ -235,6 +272,28 @@ export function FotoTicket({ regresar }: { regresar: () => void }) {
             Ir al inicio
           </button>
         </div>
+      )}
+
+      {(paso === 'listo' || paso === 'guardado') && gastosHoy.length > 0 && (
+        <section className="tarjeta lista-hoy" aria-label="Gastos que registraste hoy">
+          <div className="tarjeta-pasos-arriba">
+            <h2 className="tarjeta-pasos-titulo">Hoy registraste</h2>
+            <span className="detalle-gris">{dinero(gastadoHoy ?? 0)}</span>
+          </div>
+          {gastosHoy.map((g) => (
+            <div key={g.id} className="mov">
+              <div className="mov-info">
+                <span className="mov-titulo">{dinero(g.total)}</span>
+                <span className="mov-detalle">
+                  {g.proveedor || 'Sin nombre'} · {NOMBRE_CATEGORIA[g.categoria]}
+                </span>
+              </div>
+              <button type="button" className="btn-quitar" onClick={() => quitarGasto(g)} disabled={quitando !== null}>
+                {quitando === g.id ? 'Quitando…' : 'Quitar'}
+              </button>
+            </div>
+          ))}
+        </section>
       )}
 
       {teclado && (

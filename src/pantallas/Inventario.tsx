@@ -17,7 +17,8 @@ export function Inventario({ regresar, irFoto }: { regresar: () => void; irFoto:
   const [val, setVal] = useState<Valuacion | null>(null);
   const [bajasHoy, setBajasHoy] = useState<MovInventario[]>([]);
   const [sacando, setSacando] = useState<{ insumo: Insumo; existencia: number; motivo: 'uso' | 'merma' } | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+  const [ocupado, setOcupado] = useState(false);
 
   const recargar = useCallback(async () => {
     try {
@@ -28,7 +29,7 @@ export function Inventario({ regresar, irFoto }: { regresar: () => void; irFoto:
       const iso = fechaISO(hoy);
       setBajasHoy(movs.filter((m) => m.tipo === 'baja' && m.fecha === iso).sort((x, y) => y.creadoEn.localeCompare(x.creadoEn)));
     } catch {
-      setAviso('No pude cargar el inventario. Revisa el internet.');
+      setAviso({ tipo: 'error', texto: 'No se pudo cargar el inventario. Revisa tu internet.' });
     }
   }, [a]);
 
@@ -37,21 +38,33 @@ export function Inventario({ regresar, irFoto }: { regresar: () => void; irFoto:
   }, [recargar]);
 
   async function sacar(insumo: Insumo, cantidad: number, motivo: 'uso' | 'merma') {
+    if (ocupado) return;
     setSacando(null);
+    setOcupado(true);
     try {
       await a.registrarMovInventario({ id: nuevoId(), insumoId: insumo.id, tipo: 'baja', motivo, cantidad, costo: 0, fecha: fechaISO(new Date()), creadoEn: new Date().toISOString() });
       navigator.vibrate?.(60);
-      setAviso(motivo === 'merma' ? `Anotado: se tiró ${cantidadBonita(cantidad)} ${insumo.unidad} de ${insumo.nombre}` : `Sacaste ${cantidadBonita(cantidad)} ${insumo.unidad} de ${insumo.nombre}`);
+      setAviso({ tipo: 'ok', texto: motivo === 'merma' ? `Anotado: se tiró ${cantidadBonita(cantidad)} ${insumo.unidad} de ${insumo.nombre}` : `Sacaste ${cantidadBonita(cantidad)} ${insumo.unidad} de ${insumo.nombre}` });
       await recargar();
     } catch {
-      setAviso('No se pudo guardar. Intenta otra vez.');
+      setAviso({ tipo: 'error', texto: 'No se pudo guardar. Intenta otra vez.' });
+    } finally {
+      setOcupado(false);
     }
   }
 
   async function deshacer(m: MovInventario) {
-    await a.borrarMovInventario(m.id);
-    setAviso('Listo, se regresó al inventario');
-    await recargar();
+    if (ocupado) return;
+    setOcupado(true);
+    try {
+      await a.borrarMovInventario(m.id);
+      setAviso({ tipo: 'ok', texto: 'Listo, se regresó al inventario' });
+      await recargar();
+    } catch {
+      setAviso({ tipo: 'error', texto: 'No se pudo deshacer. Intenta otra vez.' });
+    } finally {
+      setOcupado(false);
+    }
   }
 
   const nombre = (id: string) => val?.porInsumo.find((x) => x.insumo.id === id)?.insumo;
@@ -64,22 +77,27 @@ export function Inventario({ regresar, irFoto }: { regresar: () => void; irFoto:
         <section className="tarjeta-hoy" aria-label="Valor del inventario">
           <div className="etiqueta">Lo que tienes guardado vale</div>
           <div className="cifra-grande">{dinero(val.valorTotal)}</div>
-          <div className="detalle">Toca "Sacar" en lo que usaste hoy</div>
+          <div className="detalle">Toca "Sacar" en lo que usaste o se echó a perder hoy</div>
         </section>
       )}
 
       {aviso && (
-        <div className="aviso aviso-ok" aria-live="polite">
-          <Icono nombre="palomita" tam={22} grosor={2.6} />
-          <span>{aviso}</span>
+        <div className={aviso.tipo === 'ok' ? 'aviso aviso-ok' : 'aviso aviso-error'} aria-live="polite">
+          <Icono nombre={aviso.tipo === 'ok' ? 'palomita' : 'alerta'} />
+          <span>{aviso.texto}</span>
+          {aviso.tipo === 'error' && (
+            <button type="button" className="aviso-deshacer" onClick={() => (setAviso(null), void recargar())}>
+              Intentar otra vez
+            </button>
+          )}
         </div>
       )}
 
-      {val === null && <div className="cargando">Cargando…</div>}
+      {val === null && aviso?.tipo !== 'error' && <div className="cargando">Cargando…</div>}
 
       {val && val.porInsumo.length === 0 && (
         <div className="vacio">
-          <Icono nombre="caja" tam={56} grosor={1.6} />
+          <Icono nombre="caja" tam={56} />
           <p>Todavía no hay nada en tu inventario. Cuando tomes foto a un ticket de insumos y agregues lo que compraste, aparece aquí.</p>
           <button type="button" className="btn btn-acento btn-ancho" onClick={irFoto}>
             Tomar foto a un ticket
@@ -97,16 +115,9 @@ export function Inventario({ regresar, irFoto }: { regresar: () => void; irFoto:
                 {existencia > 0 && <span className="fila-inventario-valor"> · {dinero(valor)}</span>}
               </span>
             </div>
-            <div className="fila-inventario-acciones">
-              <button type="button" className="btn btn-acento btn-sacar" onClick={() => setSacando({ insumo, existencia, motivo: 'uso' })} disabled={existencia <= 0}>
-                Sacar
-              </button>
-              {existencia > 0 && (
-                <button type="button" className="btn-tirar" onClick={() => setSacando({ insumo, existencia, motivo: 'merma' })}>
-                  Se echó a perder
-                </button>
-              )}
-            </div>
+            <button type="button" className="btn btn-acento btn-sacar" onClick={() => setSacando({ insumo, existencia, motivo: 'uso' })} disabled={existencia <= 0 || ocupado}>
+              Sacar
+            </button>
           </div>
         ))}
       </section>
@@ -122,7 +133,7 @@ export function Inventario({ regresar, irFoto }: { regresar: () => void; irFoto:
                   {cantidadBonita(m.cantidad)} {ins?.unidad} de {ins?.nombre ?? 'insumo'}
                   {m.motivo === 'merma' && <span className="etiqueta-merma"> · se tiró</span>}
                 </span>
-                <button type="button" className="btn-texto" onClick={() => deshacer(m)}>
+                <button type="button" className="btn-texto" onClick={() => deshacer(m)} disabled={ocupado}>
                   Deshacer
                 </button>
               </div>
@@ -133,10 +144,20 @@ export function Inventario({ regresar, irFoto }: { regresar: () => void; irFoto:
 
       {sacando && (
         <TecladoNumerico
-          titulo={
-            sacando.motivo === 'merma'
-              ? `¿Cuánto ${sacando.insumo.nombre} se echó a perder o se tiró? Hay ${cantidadBonita(sacando.existencia)} ${sacando.insumo.unidad}`
-              : `¿Cuánto sacaste de ${sacando.insumo.nombre}? Hay ${cantidadBonita(sacando.existencia)} ${sacando.insumo.unidad}`
+          titulo={`${sacando.motivo === 'merma' ? `¿Cuánto ${sacando.insumo.nombre} se tiró?` : `¿Cuánto ${sacando.insumo.nombre} sacaste?`} Hay ${cantidadBonita(sacando.existencia)} ${sacando.insumo.unidad}`}
+          encabezado={
+            <div className="segmentado" role="radiogroup" aria-label="¿Para qué lo sacas?">
+              {(
+                [
+                  ['uso', 'Para vender'],
+                  ['merma', 'Se echó a perder']
+                ] as const
+              ).map(([m, texto]) => (
+                <button key={m} type="button" role="radio" aria-checked={sacando.motivo === m} className={sacando.motivo === m ? 'segmentado-op activo' : 'segmentado-op'} onClick={() => setSacando({ ...sacando, motivo: m })}>
+                  {texto}
+                </button>
+              ))}
+            </div>
           }
           formato="cantidad"
           unidad={NOMBRE_UNIDAD[sacando.insumo.unidad]}

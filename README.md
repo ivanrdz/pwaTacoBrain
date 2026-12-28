@@ -29,18 +29,21 @@ App para taquerías que se instala en el celular (PWA). Sirve para **vender con 
 
 - Lo **vendido** y lo **gastado hoy**, y cuántas ventas se cobraron.
 - **Barra de punto de equilibrio:** "Te faltan $1,379 para cubrir tus gastos de hoy" o "¡Hoy ya cubriste tus gastos!".
-- Botones grandes: **Vender**, **Foto al ticket**, **Inventario**, **¿Cómo me fue?** y **Mi negocio**. El engrane abre *Mis productos* y los ajustes.
-- En modo demo avisa que los datos se guardan solo en ese celular.
+- Arriba, la **fecha de hoy** y el nombre de la taquería; el botón **Ajustes** (engrane con texto) abre productos y configuración.
+- **Para empezar:** mientras falte algo, una tarjeta con los pasos para que los números salgan bien (productos y recetas, gastos fijos, con cuánto empiezas, primera venta), con avance "2 de 4"; cada paso lleva a donde se hace. Se puede ocultar con "Ya no mostrar".
+- Botones grandes con el mismo estilo: **Vender** (el principal), **Foto al ticket**, **Inventario**, **¿Cómo me fue?** y **Mi negocio**.
+- En modo demo avisa que los datos se guardan solo en ese celular. En modo nube avisa si **no hay internet** y cuántos movimientos **faltan por subir**.
 
 ### 2. Vender (punto de venta)
 
 - Un botón grande por producto, con su color y precio. Cada toque suma una pieza a la orden; el botón **−** quita una.
-- Total de la orden siempre visible; el bote de basura borra la orden.
+- Total de la orden siempre visible; el botón **Borrar** limpia la orden.
 - **Cobrar** pregunta **cómo pagaron**, con un toque:
   - **Efectivo** (el botón más grande, porque es lo más común), **Transferencia** o **Tarjeta**;
-  - o si fue **pedido de app**: **Rappi**, **Uber Eats** o **DiDi Food**.
+  - o si fue **pedido de app**: **Rappi**, **Uber Eats** o **DiDi Food** (botones neutros con un punto del color de cada app).
 - Cada venta guarda método, canal y **comisión** (según el porcentaje configurado).
 - Aviso verde "Venta de $130 guardada · Tarjeta" con **Deshacer** durante 6 segundos. El aviso flota encima de la barra de cobrar para no mover los botones.
+- **Ventas de hoy** (arriba a la derecha): lista de las ventas del día con hora, cómo pagaron y qué llevaban, y **Cancelar** en cada una (pide confirmación). Sirve para corregir una venta cuando ya pasó el "Deshacer".
 
 ### 3. Foto al ticket (compras y gastos)
 
@@ -53,12 +56,13 @@ App para taquerías que se instala en el celular (PWA). Sirve para **vender con 
 - Los renglones de insumos **entran al inventario**. El total del ticket se reparte entre ellos para que el inventario valga exactamente lo que se pagó.
 - Si no se pudo leer (sin internet, demo o límite diario de lecturas), abre directo el teclado para escribir el total y se guarda igual.
 - En modo nube la foto se guarda comprimida en un almacenamiento privado, como respaldo.
+- **Aviso de ticket repetido:** si ya hay un gasto del mismo día, con el mismo total y el mismo proveedor, pregunta "¿Es otro ticket distinto?" antes de guardarlo.
+- **Hoy registraste:** lista de los gastos del día con **Quitar**; quitar un gasto también saca del inventario lo que había metido.
 
 ### 4. Inventario
 
 - Cada insumo con su **existencia** ("9.4 kg") y lo que **vale** a costo promedio, más el valor total de lo guardado.
-- **Sacar:** registra lo que se usó en el día para vender. Es el costo de lo vendido. No deja sacar más de lo que hay.
-- **Se echó a perder:** registra la merma (lo que se tiró).
+- **Sacar:** un solo botón por insumo. Arriba del teclado se elige **Para vender** (lo usado en el día; es el costo de lo vendido) o **Se echó a perder** (merma). No deja sacar más de lo que hay.
 - "Hoy sacaste" con **Deshacer** por cada movimiento.
 
 ### 5. Recetas y costo por producto
@@ -79,18 +83,18 @@ App para taquerías que se instala en el celular (PWA). Sirve para **vender con 
 
 ### 7. Mis números: estado de resultados y balance general
 
-Por periodo (esta semana, semana pasada, este mes, mes pasado):
+Por periodo (esta semana, semana pasada, este mes, mes pasado). Arriba, un control segmentado elige entre los dos reportes; los periodos son chips.
 
-- **Estado de resultados:** ventas (desglosadas por efectivo, transferencia, tarjeta y cada app), comisiones del banco, comisiones de apps, lo que "te entró de verdad", insumos que usaste, lo que se echó a perder, ganancia antes de gastos, renta/gas/luz/sueldos/otros y **ganancia o pérdida** del periodo.
+- **Estado de resultados:** primero el resultado grande (**ganancia o pérdida** del periodo) y abajo de dónde sale: ventas (desglosadas por efectivo, transferencia, tarjeta y cada app), comisiones del banco, comisiones de apps, lo que "te entró de verdad", insumos que usaste, lo que se echó a perder, ganancia antes de gastos, renta/gas/luz/sueldos/otros y **ganancia o pérdida** del periodo.
 - **Balance general:** lo que tienes (efectivo en caja, dinero en el banco, inventario, equipo), lo que debes (cada deuda) y lo que es tuyo (lo que pusiste al empezar, ganancias acumuladas, lo que sacaste para ti). Muestra que **cuadra**.
 - **Avisos:** si se compraron insumos pero no se registró nada sacado (la ganancia saldría inflada), o si falta anotar caja inicial, equipo y deudas.
 - **PDF para el contador:** dos hojas tamaño carta con formato contable (Ventas netas, Costo de ventas, Utilidad bruta, Activo, Pasivo, Capital contable), con nota de método.
 
 ### 8. Mi negocio: herramientas para decidir
 
-Con las últimas 4 semanas, en frases sencillas:
+Con las últimas 4 semanas, en frases sencillas. Arriba, **Lo más importante:** hasta 3 cosas que piden hacer algo, en orden (un insumo que subió y a cuánto cobrar el producto, una app donde se pierde, lo que se tiró, cuánto falta hoy, productos sin receta); si no hay nada urgente, lo dice. Las herramientas que piden acción van abiertas; las de consulta van **plegadas** con una frase de resumen ("Tu mejor día: viernes") y se abren con un toque.
 
-1. **Tu meta de la semana:** el dueño pone cuánto quiere ganar; ve cuánto lleva, cuánto le falta y cuánto vender al día los días que quedan.
+1. **Tu meta de la semana:** el dueño pone cuánto quiere ganar; ve cuánto lleva, cuánto le falta y cuánto vender al día los días que quedan. Si la semana va en pérdida lo dice así ("vas perdiendo $1,599"), sin cifras que no cuadren.
 2. **Para no perder dinero:** cuánto vender al día y al mes para cubrir los gastos fijos, con la barra de hoy.
 3. **Aparta cada día:** cuánto guardar diario para renta, gas, luz, sueldos y otros.
 4. **Precios de tus compras:** "Bistec subió 16 %: de $212 a $245 el kg. Al taco de bistec ahora le ganas $3.95 (antes $6.62). Para ganar lo mismo, cóbralo a $29."
@@ -99,7 +103,7 @@ Con las últimas 4 semanas, en frases sencillas:
 7. **Tus mejores días y horas:** venta promedio por día de la semana (gráfica), horas más fuertes, y cuánto se usa de cada insumo según el día (para saber cuánto comprar).
 8. **Lo que se pierde:** lo que se tiró, más lo que se sacó del inventario por encima de lo que dicen las recetas (porciones grandes, cosas sin cobrar o sin anotar), por insumo.
 
-### 9. Caja y cuentas
+### 9. Caja, equipo y deudas
 
 - **Saqué dinero para mí:** retiros del dueño (no son gasto del negocio; se restan del capital). Pregunta si salió de la caja o del banco.
 - **Con cuánto empezaste:** efectivo en caja y dinero en el banco el día que se empezó a usar la app.
@@ -107,13 +111,13 @@ Con las últimas 4 semanas, en frases sencillas:
 - **Tu equipo:** plancha, trompo, refri… con su valor.
 - **Lo que debes:** préstamos o fiado con proveedores, con **Abonar** (de caja o de banco) y saldo actualizado.
 - **Comisiones:** porcentaje de la terminal, transferencias, Rappi, Uber Eats y DiDi Food.
-- Lista de los últimos retiros y abonos, con **Quitar**.
+- Lista de los últimos retiros y abonos, con **Quitar** (pide confirmación). Retiros y abonos no se duplican si se toca dos veces.
 
-### 10. Mis productos y ajustes
+### 10. Ajustes
 
 - Nombre de la taquería.
 - Productos: nombre, precio, color del botón y receta. Agregar, editar y quitar (los quitados se desactivan para no romper ventas pasadas). Cargar productos de ejemplo.
-- Acceso a *Caja y cuentas*.
+- Acceso a *Caja, equipo y deudas*.
 - Demo: **Llenar con un mes de ejemplo** y **Borrar datos de la demo**. Nube: **Cerrar sesión** (avisa si hay movimientos sin subir).
 
 ### 11. Sin internet
@@ -138,10 +142,44 @@ Con las últimas 4 semanas, en frases sencillas:
 - En el celular: abrir la página y "Agregar a pantalla de inicio". Abre en pantalla completa, con icono propio y en vertical.
 - Las versiones nuevas se instalan solas.
 
+## Diseño y usabilidad
+
+La interfaz sigue dos guías: **Cimientos de UI** (jerarquía, escala tipográfica, espaciado, composición, color, íconos y consistencia) y **Cimientos de UX** (las 10 heurísticas de Nielsen). Se hizo una evaluación heurística pantalla por pantalla con datos de un mes de ejemplo y se corrigió lo encontrado.
+
+### Sistema visual (en `src/estilos.css`, variables de `:root`)
+
+| Token | Valores | Regla |
+| --- | --- | --- |
+| Tipografía | `--t-cifra` 40 · `--t-titulo` 28 · `--t-seccion` 22 · `--t-texto` 18 · `--t-detalle` 15 | 5 tamaños, cada uno con un rol. Más grandes que lo usual porque se lee con prisa y al sol. Ningún `font-size` en px suelto. |
+| Espaciado | `--e-1` 4 · `--e-2` 8 · `--e-3` 12 · `--e-4` 16 · `--e-5` 24 · `--e-6` 32 | Poco dentro de un grupo (4–8), más entre elementos (12–16) y entre grupos (24–32). |
+| Radios | `--radio-control` 14 · `--radio-tarjeta` 20 · `--radio-hoja` 24 | Un radio por tipo de pieza. |
+| Alturas | `--alto-control` 60 · `--alto-principal` 76 | Todo botón o campo mide lo mismo según su tipo; ninguno baja de 44 px. |
+| Color | barro (acento), carbón (texto), verde = éxito, rojo = error | Los colores de producto y de las apps no usan el verde de éxito ni el rojo de error. Contraste de texto ≥ 4.5:1 (se corrigieron el texto de ejemplo de los campos y el de botones apagados). |
+| Íconos | un solo set, trazo 2, 24 px | Siempre con texto ("Ajustes", "Borrar", "Ventas de hoy"); solo regresar va sin texto, con `aria-label`. |
+
+### Lo que se corrigió (severidad 0–4 de Nielsen)
+
+| Sev. | Heurística | Problema | Cambio |
+| --- | --- | --- | --- |
+| 3 | 03 Control y libertad | Una venta o un gasto guardado por error no se podía corregir después de unos segundos. | **Ventas de hoy** con Cancelar y **Hoy registraste** con Quitar (también saca del inventario). |
+| 3 | 05 Prevención de errores | Se podía registrar dos veces el mismo ticket. | Aviso de ticket repetido (`lib/validaciones.ts`, con pruebas). |
+| 3 | 05 Prevención de errores | Dos toques rápidos en Sacar, Abonar o "Saqué dinero" duplicaban el movimiento. | Cada acción se bloquea mientras guarda. |
+| 3 | 01 Visibilidad del estado | En modo nube no se sabía si había internet ni si lo registrado ya estaba a salvo. | Aviso "Sin internet… se suben solos al volver la señal" / "Subiendo N movimientos". |
+| 3 | 02 Mundo real | La meta decía "Llevas $0 de $9,000. Te faltan $9,749" con la semana en pérdida. | "Esta semana vas perdiendo $X…". |
+| 2 | 08 Minimalismo | Mi negocio era una pared de 8 tarjetas. | "Lo más importante" arriba y herramientas de consulta plegadas. |
+| 2 | 08 Minimalismo | En Mis números la ganancia o pérdida estaba hasta abajo. | El resultado va primero (punto focal). |
+| 2 | 08 Minimalismo | Seis ligas rojas "Se echó a perder" en Inventario. | Un solo "Sacar" con la opción dentro. |
+| 2 | 04 Consistencia | La misma pantalla se llamaba "Caja y cuentas", "Caja, equipo y deudas" y "Caja, equipo, deudas y comisiones". | Un solo nombre en todos lados; lo mismo con "Mis números" y "Ajustes". |
+| 2 | 09 Recuperación de errores | Errores de carga sin salida y mensajes técnicos ("conecta Supabase (ver README)"). | "Intentar otra vez" y mensajes en lenguaje sencillo. |
+| 1 | 06 Reconocer antes que recordar | Engrane y bote de basura sin texto. | Ícono + texto. |
+| 1 | 04 Consistencia | "Mi negocio" punteado y centrado, distinto a los otros botones; flecha de regresar usada para avanzar; pestañas iguales a los chips. | Mismo estilo de botón, ícono "siguiente", control segmentado. |
+| 1 | 05 Color con propósito | Botones de Rappi, Uber y DiDi en rojo y verde (colores de error y éxito). | Botones neutros con un punto de color. |
+| 1 | 10 Ayuda | Nada guiaba la configuración inicial. | Tarjeta "Para empezar" en Inicio. |
+
 ## Cómo se calculan los números
 
 - **Ventas:** lo que pagó el cliente. Cada venta guarda la comisión del banco o de la app según el porcentaje configurado (de referencia: tarjeta 3.5 %, transferencia 0 %, Rappi 25 %, Uber Eats 30 %, DiDi 25 %; se ajustan al contrato de cada taquería).
-- **Estado de resultados:** ventas − comisiones = ventas netas; − costo de ventas = utilidad bruta; − renta, gas, luz y agua, sueldos y otros = utilidad neta.
+- **Estado de resultados:** primero el resultado grande (**ganancia o pérdida** del periodo) y abajo de dónde sale: ventas − comisiones = ventas netas; − costo de ventas = utilidad bruta; − renta, gas, luz y agua, sueldos y otros = utilidad neta.
 - **Costo de ventas:** lo que se *saca* del inventario, valuado a **costo promedio**, más la merma, más las compras de insumos sin renglones (que cuentan directo como costo).
 - **Balance general:** caja y banco (lo inicial + ventas netas − gastos − retiros − abonos), inventario y equipo; deudas (saldo inicial − abonos); capital = lo aportado + utilidades acumuladas − retiros. **Siempre cuadra.**
 - **Mi negocio:**
@@ -171,7 +209,7 @@ pantallas  →  data/operaciones  →  lib (cálculos puros, con pruebas)
 | `src/pantallas/` | Una pantalla por archivo y principios de diseño | [`src/pantallas/README.md`](src/pantallas/README.md) |
 | `src/componentes/` | Teclado numérico, editor de renglones, iconos | [`src/componentes/README.md`](src/componentes/README.md) |
 | `src/data/` | Tipos, almacenes demo y nube, cola sin internet, operaciones | [`src/data/README.md`](src/data/README.md) |
-| `src/lib/` | Inventario, estado de resultados, balance, consejos, voz, fechas | [`src/lib/README.md`](src/lib/README.md) |
+| `src/lib/` | Inventario, estado de resultados, balance, consejos, validaciones, voz, fechas | [`src/lib/README.md`](src/lib/README.md) |
 | `public/` | Archivos que se publican tal cual | [`public/README.md`](public/README.md) |
 | `public/icons/` | Iconos de la app | [`public/icons/README.md`](public/icons/README.md) |
 | `supabase/` | Backend del modo nube | [`supabase/README.md`](supabase/README.md) |

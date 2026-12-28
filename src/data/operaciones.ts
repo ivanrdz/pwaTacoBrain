@@ -51,6 +51,17 @@ export async function guardarCompra(a: Almacen, g: Gasto, foto?: Blob): Promise<
   }
 }
 
+/**
+ * Quita un gasto registrado por error. Si metió insumos al inventario, también quita esas
+ * entradas, para que el inventario y el balance sigan cuadrando.
+ */
+export async function borrarCompra(a: Almacen, gastoId: string): Promise<void> {
+  const lejos = new Date(2100, 0, 1);
+  const entradas = (await a.movsInventario(lejos)).filter((m) => m.gastoId === gastoId);
+  for (const m of entradas) await a.borrarMovInventario(m.id);
+  await a.borrarGasto(gastoId);
+}
+
 export interface Numeros {
   rango: Rango;
   er: EstadoResultados;

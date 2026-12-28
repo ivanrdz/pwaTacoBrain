@@ -58,6 +58,7 @@ export function Numeros({ regresar, irDinero }: { regresar: () => void; irDinero
   const [datos, setDatos] = useState<DatosNumeros | null>(null);
   const [negocio, setNegocio] = useState('');
   const [error, setError] = useState(false);
+  const [intento, setIntento] = useState(0);
   const [sinConfig, setSinConfig] = useState(false);
 
   useEffect(() => {
@@ -75,7 +76,7 @@ export function Numeros({ regresar, irDinero }: { regresar: () => void; irDinero
     return () => {
       vivo = false;
     };
-  }, [a, periodo]);
+  }, [a, periodo, intento]);
 
   const er = datos?.er;
   const b = datos?.balance;
@@ -87,11 +88,11 @@ export function Numeros({ regresar, irDinero }: { regresar: () => void; irDinero
       <div className="solo-pantalla">
         <Encabezado titulo="Mis números" onRegresar={regresar} />
 
-        <div className="segmentos pestanas" role="tablist" aria-label="Reporte">
-          <button type="button" role="tab" aria-selected={vista === 'resultados'} className={vista === 'resultados' ? 'segmento elegido' : 'segmento'} onClick={() => setVista('resultados')}>
+        <div className="segmentado" role="tablist" aria-label="Reporte">
+          <button type="button" role="tab" aria-selected={vista === 'resultados'} className={vista === 'resultados' ? 'segmentado-op activo' : 'segmentado-op'} onClick={() => setVista('resultados')}>
             Estado de resultados
           </button>
-          <button type="button" role="tab" aria-selected={vista === 'balance'} className={vista === 'balance' ? 'segmento elegido' : 'segmento'} onClick={() => setVista('balance')}>
+          <button type="button" role="tab" aria-selected={vista === 'balance'} className={vista === 'balance' ? 'segmentado-op activo' : 'segmentado-op'} onClick={() => setVista('balance')}>
             Balance general
           </button>
         </div>
@@ -104,12 +105,25 @@ export function Numeros({ regresar, irDinero }: { regresar: () => void; irDinero
           ))}
         </div>
 
-        {error && <div className="aviso aviso-error">No pude sacar tus números. Revisa el internet.</div>}
+        {error && (
+          <div className="aviso aviso-error">
+            <Icono nombre="alerta" />
+            <span>No se pudieron sacar tus números. Revisa tu internet.</span>
+            <button type="button" className="aviso-deshacer" onClick={() => setIntento((n) => n + 1)}>
+              Intentar otra vez
+            </button>
+          </div>
+        )}
         {!datos && !error && <div className="cargando">Sacando cuentas…</div>}
 
         {er && vista === 'resultados' && (
           <>
-            <p className="explica">Cuánto ganaste {nombrePeriodo}: lo que vendiste menos lo que te costó.</p>
+            {/* Lo más importante primero (punto focal): ganaste o perdiste. Abajo, de dónde sale. */}
+            <div className={er.utilidadNeta >= 0 ? 'cuadro-ganancia' : 'cuadro-ganancia perdida'}>
+              <span className="cuadro-etiqueta">{er.utilidadNeta >= 0 ? `Ganancia de ${nombrePeriodo}` : `Pérdida de ${nombrePeriodo}`}</span>
+              <span className="cuadro-cifra-grande">{dinero(Math.abs(er.utilidadNeta))}</span>
+            </div>
+            <p className="explica">Lo que vendiste menos lo que te costó. Así se calcula:</p>
             {faltanBajas && (
               <div className="aviso aviso-alerta">
                 Compraste insumos pero no registraste lo que sacaste del inventario. Sin eso, el costo sale en cero y la ganancia se ve más alta.
@@ -132,10 +146,6 @@ export function Numeros({ regresar, irDinero }: { regresar: () => void; irDinero
               {CATEGORIAS_OPERACION.map((c) => er.gastosOperacion[c] > 0 && <Renglon key={c} titulo={NOMBRE_CATEGORIA[c]} monto={er.gastosOperacion[c]} resta />)}
               {er.totalGastosOperacion === 0 && <Renglon titulo="Renta, gas, luz y sueldos" sub="No registraste" monto={0} resta />}
             </Bloque>
-            <div className={er.utilidadNeta >= 0 ? 'cuadro-ganancia' : 'cuadro-ganancia perdida'}>
-              <span className="cuadro-etiqueta">{er.utilidadNeta >= 0 ? `Ganancia de ${nombrePeriodo}` : `Pérdida de ${nombrePeriodo}`}</span>
-              <span className="cuadro-cifra-grande">{dinero(Math.abs(er.utilidadNeta))}</span>
-            </div>
           </>
         )}
 
@@ -171,7 +181,7 @@ export function Numeros({ regresar, irDinero }: { regresar: () => void; irDinero
               <Renglon titulo="Total" monto={b.totalCapital} fuerte />
             </Bloque>
             <div className={Math.abs(b.diferencia) < 0.01 ? 'cuadra' : 'cuadra no'}>
-              <Icono nombre={Math.abs(b.diferencia) < 0.01 ? 'palomita' : 'basura'} tam={22} grosor={2.6} />
+              <Icono nombre={Math.abs(b.diferencia) < 0.01 ? 'palomita' : 'alerta'} />
               {Math.abs(b.diferencia) < 0.01 ? 'Cuadra: lo que tienes = lo que debes + lo que es tuyo' : `No cuadra por ${dinero(b.diferencia)}`}
             </div>
           </>
@@ -180,11 +190,11 @@ export function Numeros({ regresar, irDinero }: { regresar: () => void; irDinero
         {datos && (
           <div className="acciones-num">
             <button type="button" className="btn btn-oscuro btn-ancho" onClick={() => window.print()}>
-              <Icono nombre="documento" tam={24} />
+              <Icono nombre="documento" />
               PDF para el contador
             </button>
             <button type="button" className="btn btn-claro btn-ancho" onClick={irDinero}>
-              <Icono nombre="banco" tam={24} />
+              <Icono nombre="banco" />
               Caja, equipo y deudas
             </button>
           </div>

@@ -122,6 +122,9 @@ export function crearAlmacenLocal(): Almacen & { cargarSemanaDeEjemplo(): Promis
     async registrarGasto(g) {
       agregar(K.gastos, g);
     },
+    async borrarGasto(id) {
+      quitar(K.gastos, id);
+    },
     async gastosEntre(desde, hasta) {
       const a = fechaISO(desde);
       const b = fechaISO(hasta);

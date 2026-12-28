@@ -46,7 +46,10 @@ export function Dinero({ regresar }: { regresar: () => void }) {
   const [teclado, setTeclado] = useState<Teclado | null>(null);
   const [salida, setSalida] = useState<Salida | null>(null);
   const [nuevo, setNuevo] = useState<{ tipo: 'equipo' | 'deuda'; nombre: string } | null>(null);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const ok = (texto: string) => setAviso({ tipo: 'ok', texto });
+  const fallo = (texto: string) => setAviso({ tipo: 'error', texto });
 
   const recargar = useCallback(async () => {
     const hoy = new Date();
@@ -56,36 +59,49 @@ export function Dinero({ regresar }: { regresar: () => void }) {
   }, [a]);
 
   useEffect(() => {
-    recargar().catch(() => setAviso('No pude cargar tus datos. Revisa el internet.'));
+    recargar().catch(() => fallo('No se pudieron cargar tus datos. Revisa tu internet.'));
   }, [recargar]);
 
   async function guardar(c: ConfigFinanzas, mensaje = 'Guardado') {
     setConfig(c);
     try {
       await a.guardarConfig(c);
-      setAviso(mensaje);
+      ok(mensaje);
     } catch {
-      setAviso('No se pudo guardar. Revisa el internet.');
+      fallo('No se pudo guardar. Revisa tu internet.');
     }
   }
 
   async function registrarSalida(cuenta: Cuenta) {
-    if (!salida) return;
+    // Un solo toque: si se toca dos veces mientras se guarda, no se duplica el retiro o el abono
+    if (!salida || ocupado) return;
+    setOcupado(true);
     const m: MovDinero = { id: nuevoId(), tipo: salida.tipo, monto: salida.monto, cuenta, deudaId: salida.deudaId ?? null, fecha: fechaISO(new Date()), creadoEn: new Date().toISOString() };
     setSalida(null);
     try {
       await a.registrarMovDinero(m);
-      setAviso(salida.tipo === 'retiro' ? `Anotado: sacaste ${dinero(m.monto)} para ti` : `Abono de ${dinero(m.monto)} anotado`);
+      ok(salida.tipo === 'retiro' ? `Anotado: sacaste ${dinero(m.monto)} para ti` : `Abono de ${dinero(m.monto)} anotado`);
       await recargar();
     } catch {
-      setAviso('No se pudo guardar. Intenta otra vez.');
+      fallo('No se pudo guardar. Intenta otra vez.');
+    } finally {
+      setOcupado(false);
     }
   }
 
   async function deshacer(m: MovDinero) {
-    await a.borrarMovDinero(m.id);
-    await recargar();
-    setAviso('Se quitó el movimiento');
+    if (ocupado) return;
+    if (!window.confirm(`¿Quitar ${m.tipo === 'retiro' ? 'el retiro' : 'el abono'} de ${dinero(m.monto)}?`)) return;
+    setOcupado(true);
+    try {
+      await a.borrarMovDinero(m.id);
+      await recargar();
+      ok('Se quitó el movimiento');
+    } catch {
+      fallo('No se pudo quitar. Intenta otra vez.');
+    } finally {
+      setOcupado(false);
+    }
   }
 
   const abonado = (deudaId: string) => movs.filter((m) => m.tipo === 'abono' && m.deudaId === deudaId).reduce((s, m) => s + m.monto, 0);
@@ -93,12 +109,12 @@ export function Dinero({ regresar }: { regresar: () => void }) {
 
   return (
     <main className="pantalla dinero">
-      <Encabezado titulo="Caja y cuentas" onRegresar={regresar} />
+      <Encabezado titulo="Caja, equipo y deudas" onRegresar={regresar} />
 
       {aviso && (
-        <div className="aviso aviso-ok" aria-live="polite">
-          <Icono nombre="palomita" tam={22} grosor={2.6} />
-          <span>{aviso}</span>
+        <div className={aviso.tipo === 'ok' ? 'aviso aviso-ok' : 'aviso aviso-error'} aria-live="polite">
+          <Icono nombre={aviso.tipo === 'ok' ? 'palomita' : 'alerta'} />
+          <span>{aviso.texto}</span>
         </div>
       )}
 
@@ -108,7 +124,7 @@ export function Dinero({ regresar }: { regresar: () => void }) {
         onClick={() => setTeclado({ titulo: '¿Cuánto sacaste para ti?', formato: 'dinero', valor: null, listo: (n) => setSalida({ tipo: 'retiro', monto: n }) })}
       >
         <span className="icono-acento">
-          <Icono nombre="persona" tam={44} grosor={1.8} />
+          <Icono nombre="persona" tam={40} />
         </span>
         <span className="boton-grande-pila">
           <span className="boton-grande-texto">Saqué dinero para mí</span>
@@ -176,12 +192,12 @@ export function Dinero({ regresar }: { regresar: () => void }) {
             <span>{e.nombre}</span>
             <span className="fila-dato-valor">{dinero(e.valor)}</span>
             <button type="button" className="btn-icono-chico" aria-label={`Quitar ${e.nombre}`} onClick={() => confirm(`¿Quitar "${e.nombre}"?`) && guardar({ ...config, equipo: config.equipo.filter((x) => x.id !== e.id) }, 'Se quitó')}>
-              <Icono nombre="basura" tam={20} />
+              <Icono nombre="basura" />
             </button>
           </div>
         ))}
         <button type="button" className="btn btn-claro" onClick={() => setNuevo({ tipo: 'equipo', nombre: '' })}>
-          <Icono nombre="mas" tam={24} grosor={2.6} />
+          <Icono nombre="mas" />
           Agregar equipo
         </button>
       </section>
@@ -211,13 +227,13 @@ export function Dinero({ regresar }: { regresar: () => void }) {
                 aria-label={`Quitar ${d.nombre}`}
                 onClick={() => confirm(`¿Quitar la deuda con "${d.nombre}"?`) && guardar({ ...config, deudas: config.deudas.filter((x) => x.id !== d.id) }, 'Se quitó')}
               >
-                <Icono nombre="basura" tam={20} />
+                <Icono nombre="basura" />
               </button>
             </div>
           );
         })}
         <button type="button" className="btn btn-claro" onClick={() => setNuevo({ tipo: 'deuda', nombre: '' })}>
-          <Icono nombre="mas" tam={24} grosor={2.6} />
+          <Icono nombre="mas" />
           Agregar deuda
         </button>
       </section>
@@ -286,7 +302,7 @@ export function Dinero({ regresar }: { regresar: () => void }) {
               De la caja
             </button>
             <button type="button" className="metodo" onClick={() => registrarSalida('banco')}>
-              <Icono nombre="banco" tam={30} />
+              <Icono nombre="banco" />
               Del banco
             </button>
             <button type="button" className="btn btn-claro" onClick={() => setSalida(null)}>

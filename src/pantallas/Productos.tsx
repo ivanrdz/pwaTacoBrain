@@ -102,7 +102,7 @@ export function Productos({ regresar, irDinero }: { regresar: () => void; irDine
 
   return (
     <main className="pantalla productos">
-      <Encabezado titulo="Mis productos" onRegresar={regresar} />
+      <Encabezado titulo="Ajustes" onRegresar={regresar} />
 
       <section className="seccion">
         <label className="campo">
@@ -132,7 +132,7 @@ export function Productos({ regresar, irDinero }: { regresar: () => void; irDine
             <span className="muestra" style={{ background: p.color }} aria-hidden="true" />
             <span className="fila-producto-nombre">{p.nombre}</span>
             <span className="fila-producto-precio">{dinero(p.precio)}</span>
-            <Icono nombre="lapiz" tam={22} />
+            <Icono nombre="lapiz" />
           </button>
         ))}
         {productos.length === 0 && (
@@ -141,16 +141,19 @@ export function Productos({ regresar, irDinero }: { regresar: () => void; irDine
           </button>
         )}
         <button type="button" className="btn btn-acento btn-alto" onClick={nuevo}>
-          <Icono nombre="mas" tam={28} grosor={2.6} />
+          <Icono nombre="mas" />
           Agregar producto
         </button>
       </section>
 
       <section className="seccion seccion-extra">
         <button type="button" className="fila-producto" onClick={irDinero}>
-          <Icono nombre="banco" tam={26} />
-          <span className="fila-producto-nombre">Caja, equipo, deudas y comisiones</span>
-          <Icono nombre="regresar" tam={20} />
+          <Icono nombre="banco" />
+          <span className="fila-producto-pila">
+            <span className="fila-producto-nombre">Caja, equipo y deudas</span>
+            <span className="fila-producto-sub">Con cuánto empezaste, gastos fijos y comisiones</span>
+          </span>
+          <Icono nombre="siguiente" />
         </button>
       </section>
 
@@ -158,7 +161,7 @@ export function Productos({ regresar, irDinero }: { regresar: () => void; irDine
         {a.modo === 'demo' ? (
           <>
             <div className="seccion-titulo">Modo demo</div>
-            <p className="seccion-texto">Los datos viven solo en este celular. Para usarlo de verdad, conecta Supabase (ver README).</p>
+            <p className="seccion-texto">Lo que registres se guarda solo en este celular. Para que se guarde en la nube y lo veas desde otro celular, pide la versión con cuenta.</p>
             <button
               type="button"
               className="btn btn-claro"
@@ -210,7 +213,7 @@ export function Productos({ regresar, irDinero }: { regresar: () => void; irDine
               <span className="campo-etiqueta">Precio</span>
               <button type="button" className="campo-precio" onClick={() => setTeclado({ tipo: 'precio' })}>
                 {edicion.precio > 0 ? dinero(edicion.precio) : 'Escribir precio'}
-                <Icono nombre="lapiz" tam={22} />
+                <Icono nombre="lapiz" />
               </button>
             </div>
             <div className="campo">
@@ -224,14 +227,14 @@ export function Productos({ regresar, irDinero }: { regresar: () => void; irDine
                       {i ? cantidadReceta(r.cantidad, i.unidad) : r.cantidad}
                     </button>
                     <button type="button" className="btn-icono-chico" aria-label={`Quitar ${i?.nombre ?? 'insumo'} de la receta`} onClick={() => ponerIngrediente(r.insumoId, 0)}>
-                      <Icono nombre="basura" tam={20} />
+                      <Icono nombre="basura" />
                     </button>
                   </div>
                 );
               })}
               {insumos.length > 0 ? (
                 <button type="button" className="btn btn-claro" onClick={() => setEligiendoInsumo(true)}>
-                  <Icono nombre="mas" tam={22} grosor={2.6} />
+                  <Icono nombre="mas" />
                   Agregar lo que lleva
                 </button>
               ) : (

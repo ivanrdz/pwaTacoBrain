@@ -71,14 +71,14 @@ export function EditorRenglon({
             <span className="campo-etiqueta">Cantidad</span>
             <button type="button" className="campo-precio" onClick={() => setTeclado('cantidad')}>
               {r.cantidad > 0 ? `${r.cantidad} ${r.unidad}` : 'Escribir'}
-              <Icono nombre="lapiz" tam={20} />
+              <Icono nombre="lapiz" />
             </button>
           </div>
           <div className="campo">
             <span className="campo-etiqueta">Costó</span>
             <button type="button" className="campo-precio" onClick={() => setTeclado('total')}>
               {r.total > 0 ? dinero(r.total) : 'Escribir'}
-              <Icono nombre="lapiz" tam={20} />
+              <Icono nombre="lapiz" />
             </button>
           </div>
         </div>

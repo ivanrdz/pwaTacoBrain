@@ -21,6 +21,25 @@ const TRAZOS = {
     </>
   ),
   regresar: <path d="M15 5l-7 7 7 7" />,
+  siguiente: <path d="M9 5l7 7-7 7" />,
+  alerta: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7.5v5.5M12 16.5h.01" />
+    </>
+  ),
+  lista: (
+    <>
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <path d="M4 6h.01M4 12h.01M4 18h.01" />
+    </>
+  ),
+  sinSenal: (
+    <>
+      <path d="M2 8.8a15 15 0 0 1 4.2-2.6M9.3 5.3A15 15 0 0 1 22 8.8M5 12.6a10 10 0 0 1 3.4-2M13.7 10.2A10 10 0 0 1 19 12.6M8.5 16.4a5 5 0 0 1 6.5-.6" />
+      <path d="M12 20h.01M3 3l18 18" />
+    </>
+  ),
   palomita: <path d="M5 12l5 5 9-10" />,
   basura: (
     <>
@@ -122,9 +141,13 @@ const TRAZOS = {
 
 export type NombreIcono = keyof typeof TRAZOS;
 
-export function Icono({ nombre, tam = 24, grosor = 2 }: { nombre: NombreIcono; tam?: number; grosor?: number }) {
+/**
+ * Todos los iconos usan el mismo trazo (2) para verse como un solo set (guía de UI, principio 06).
+ * Tamaños: 24 en botones y renglones; más grandes solo en el botón protagonista de una pantalla.
+ */
+export function Icono({ nombre, tam = 24 }: { nombre: NombreIcono; tam?: number }) {
   return (
-    <svg width={tam} height={tam} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={grosor} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={tam} height={tam} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {TRAZOS[nombre]}
     </svg>
   );

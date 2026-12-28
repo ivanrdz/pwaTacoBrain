@@ -262,6 +262,8 @@ export interface Almacen {
   ventasEntre(desde: Date, hasta: Date): Promise<Venta[]>;
 
   registrarGasto(g: Gasto, foto?: Blob): Promise<void>;
+  /** Quita un gasto registrado por error (y su foto, si hay) */
+  borrarGasto(id: string): Promise<void>;
   /** Gastos con fecha dentro de [desde, hasta) */
   gastosEntre(desde: Date, hasta: Date): Promise<Gasto[]>;
   leerTicket(foto: Blob): Promise<LecturaTicket>;
@@ -279,13 +281,16 @@ export interface Almacen {
   borrarMovDinero(id: string): Promise<void>;
 }
 
-export const COLORES_PRODUCTO = ['#B4410F', '#C2571A', '#7A2E0B', '#1E2328', '#1F7A3F', '#2457A6', '#8A5A00', '#6B3FA0'];
+// Colores para reconocer cada producto de un vistazo. Ninguno es el verde de "guardado/cobrar"
+// ni el rojo de "error", para que el color de los botones de acción siga significando algo.
+// Todos con contraste de 4.5:1 o más con texto blanco.
+export const COLORES_PRODUCTO = ['#B4410F', '#B9531A', '#7A2E0B', '#1E2328', '#0F5E73', '#2457A6', '#8A5A00', '#6B3FA0'];
 
 export const PRODUCTOS_EJEMPLO: Omit<Producto, 'id'>[] = [
   { nombre: 'Taco de bistec', precio: 25, color: '#B4410F', orden: 0 },
-  { nombre: 'Taco al pastor', precio: 22, color: '#C2571A', orden: 1 },
+  { nombre: 'Taco al pastor', precio: 22, color: '#B9531A', orden: 1 },
   { nombre: 'Taco de tripa', precio: 28, color: '#7A2E0B', orden: 2 },
   { nombre: 'Gringa', precio: 55, color: '#1E2328', orden: 3 },
   { nombre: 'Refresco', precio: 25, color: '#2457A6', orden: 4 },
-  { nombre: 'Agua fresca', precio: 20, color: '#1F7A3F', orden: 5 }
+  { nombre: 'Agua fresca', precio: 20, color: '#0F5E73', orden: 5 }
 ];

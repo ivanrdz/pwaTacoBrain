@@ -320,6 +320,12 @@ export function crearAlmacenNube(sb: SupabaseClient): Almacen {
         if (!error) fila.foto_path = ruta;
       });
     },
+    async borrarGasto(id) {
+      await borrar('gastos', id);
+      const uid = await miId();
+      // La foto es un respaldo: si no se puede borrar ahora, no detiene nada.
+      if (uid) await sb.storage.from('tickets').remove([`${uid}/${id}.jpg`]).catch(() => undefined);
+    },
     async gastosEntre(desde, hasta) {
       const a = fechaISO(desde);
       const b = fechaISO(hasta);

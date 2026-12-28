@@ -2,10 +2,11 @@
 
 | Archivo | Qué hace |
 | --- | --- |
-| `TecladoNumerico.tsx` | Teclado grande de calculadora en una hoja que sube desde abajo. Tres formatos: `dinero` ("$1,850"), `cantidad` ("2.5 kg", hasta 3 decimales) y `porcentaje` ("3.5 %", máximo 100). `permitirCero` para datos que pueden ser 0, como caja inicial o comisión de efectivo. El botón "Listo" se apaga si el número no es válido. |
+| `TecladoNumerico.tsx` | Teclado grande de calculadora en una hoja que sube desde abajo. Tres formatos: `dinero` ("$1,850"), `cantidad` ("2.5 kg", hasta 3 decimales) y `porcentaje` ("3.5 %", máximo 100). `permitirCero` para datos que pueden ser 0, como caja inicial o comisión de efectivo. El botón "Listo" se apaga si el número no es válido. `encabezado` permite poner algo que elegir arriba del número (por ejemplo "Para vender / Se echó a perder"). |
 | `EditorRenglon.tsx` | Hoja para capturar un renglón del ticket: producto (con sugerencias de insumos que ya existen), unidad (kg, piezas, paquetes, litros), cantidad y lo que costó. Usa `TecladoNumerico` para los números. |
-| `Encabezado.tsx` | Botón grande de regresar más el título de la pantalla. Tiene versión oscura para el reporte. |
-| `Icono.tsx` | Iconos en SVG dibujados en el código (vender, cámara, micrófono, inventario, billete, tarjeta, moto, reloj, foco…). `NombreIcono` es el tipo con los nombres válidos. |
+| `Encabezado.tsx` | Botón grande de regresar más el título de la pantalla, y una `accion` opcional a la derecha (con ícono y texto, como "Ventas de hoy"). Tiene versión oscura para el reporte. |
+| `EstadoConexion.tsx` | Solo en modo nube: avisa "Sin internet" o "Subiendo N movimientos" usando `navigator.onLine` y `almacen().pendientes()`. No aparece cuando todo está subido. |
+| `Icono.tsx` | Iconos en SVG dibujados en el código (vender, cámara, micrófono, inventario, billete, tarjeta, moto, reloj, foco…). `NombreIcono` es el tipo con los nombres válidos. Todos con trazo 2 (ya no se puede cambiar por ícono) para que se vean como un solo set; 24 px por defecto. |
 
 ## Decisiones
 

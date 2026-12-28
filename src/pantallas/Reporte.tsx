@@ -93,7 +93,7 @@ export function Reporte({ regresar, irNumeros }: { regresar: () => void; irNumer
           {conVoz ? (
             <>
               <button type="button" className={estado === 'escuchando' ? 'btn-micro escuchando' : 'btn-micro'} onClick={preguntar} aria-label="Preguntar con la voz" disabled={estado === 'escuchando'}>
-                <Icono nombre="microfono" tam={76} grosor={1.8} />
+                <Icono nombre="microfono" tam={76} />
               </button>
               <div className="reporte-titulo">{estado === 'escuchando' ? 'Te escucho…' : 'Toca y pregunta'}</div>
               <div className="reporte-ejemplo">“¿Cómo me fue esta semana?”</div>
@@ -134,12 +134,12 @@ export function Reporte({ regresar, irNumeros }: { regresar: () => void; irNumer
           </div>
           <div className="reporte-acciones">
             <button type="button" className="btn btn-oscuro" onClick={() => hablar(respuesta)}>
-              <Icono nombre="bocina" tam={26} />
+              <Icono nombre="bocina" />
               Repetir
             </button>
             {conVoz && (
               <button type="button" className="btn btn-acento" onClick={preguntar}>
-                <Icono nombre="microfono" tam={26} />
+                <Icono nombre="microfono" />
                 Preguntar
               </button>
             )}
@@ -155,8 +155,8 @@ export function Reporte({ regresar, irNumeros }: { regresar: () => void; irNumer
         ))}
       </div>
       <button type="button" className="btn btn-oscuro btn-ancho btn-numeros" onClick={irNumeros}>
-        <Icono nombre="grafica" tam={24} />
-        Estado de resultados y balance
+        <Icono nombre="grafica" />
+        Mis números
       </button>
     </main>
   );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { dinero } from '../lib/dinero';
 import { Icono } from './Icono';
 
@@ -20,7 +20,8 @@ export function TecladoNumerico({
   onCancelar,
   formato = 'dinero',
   unidad,
-  permitirCero = false
+  permitirCero = false,
+  encabezado
 }: {
   titulo: string;
   valorInicial: number | null;
@@ -29,6 +30,8 @@ export function TecladoNumerico({
   formato?: FormatoTeclado;
   unidad?: string;
   permitirCero?: boolean;
+  /** Algo que elegir antes de escribir el número (por ejemplo, el motivo de una baja) */
+  encabezado?: ReactNode;
 }) {
   const [texto, setTexto] = useState(valorInicial ? String(valorInicial) : '');
   // Como en una calculadora: la primera tecla reemplaza el valor que ya había.
@@ -57,13 +60,14 @@ export function TecladoNumerico({
     <div className="teclado-fondo" role="dialog" aria-modal="true" aria-label={titulo}>
       <div className="teclado">
         <div className="teclado-titulo">{titulo}</div>
+        {encabezado}
         <div className="teclado-pantalla" aria-live="polite">
           {mostrar(valor, texto, formato, unidad)}
         </div>
         <div className="teclado-teclas">
           {TECLAS.map((t) => (
             <button key={t} type="button" className="tecla" onClick={() => tocar(t)} aria-label={t === 'borrar' ? 'Borrar un número' : t === '.' ? 'Punto' : t}>
-              {t === 'borrar' ? <Icono nombre="borrarTecla" tam={30} /> : t}
+              {t === 'borrar' ? <Icono nombre="borrarTecla" /> : t}
             </button>
           ))}
         </div>

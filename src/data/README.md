@@ -60,6 +60,8 @@ Decisión de seguridad: **la cola es por usuario.** Antes era una sola; si algui
 
 Operaciones que tocan varias partes del almacén:
 
+- `borrarCompra(almacen, gastoId)`: quita un gasto (con `borrarGasto`, que en nube también borra su foto) y las entradas de inventario que metió, para que inventario y balance sigan cuadrando.
+
 | Función | Qué hace |
 | --- | --- |
 | `guardarCompra(almacen, gasto, foto)` | Guarda el gasto y, si es de insumos con renglones, crea los insumos que no existan (por nombre) y mete cada renglón como entrada al inventario con su costo repartido. |

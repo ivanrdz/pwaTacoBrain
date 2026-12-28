@@ -1,7 +1,7 @@
 // De punta a punta con el almacén del demo: el mes de ejemplo produce números coherentes.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { crearAlmacenLocal } from './almacenLocal';
-import { calcularDecisiones, calcularNumeros } from './operaciones';
+import { borrarCompra, calcularDecisiones, calcularNumeros, guardarCompra } from './operaciones';
 import { rangoDe } from '../lib/fechas';
 
 beforeEach(() => {
@@ -65,5 +65,16 @@ describe('mes de ejemplo', () => {
     const n = await calcularNumeros(a, rangoDe('mes'));
     expect(Math.abs(n.balance.diferencia)).toBeLessThan(0.01);
     expect(n.er.merma).toBeGreaterThanOrEqual(0);
+  });
+
+  it('quitar una compra también la saca del inventario', async () => {
+    const a = crearAlmacenLocal();
+    const gasto = { id: 'g1', proveedor: 'Carnes El Norte', fecha: '2026-12-28', total: 1000, creadoEn: '2026-12-28T10:00:00Z', categoria: 'insumos' as const, cuenta: 'efectivo' as const, items: [{ nombre: 'Bistec de res', cantidad: 5, unidad: 'kg' as const, total: 1000 }] };
+    await guardarCompra(a, gasto);
+    const lejos = new Date(2100, 0, 1);
+    expect((await a.movsInventario(lejos)).length).toBe(1);
+    await borrarCompra(a, 'g1');
+    expect(await a.movsInventario(lejos)).toEqual([]);
+    expect(await a.gastosEntre(new Date(2026, 0, 1), lejos)).toEqual([]);
   });
 });

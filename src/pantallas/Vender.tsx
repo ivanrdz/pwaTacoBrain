@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { almacen } from '../data/almacen';
 import { CONFIG_INICIAL, NOMBRE_CANAL, NOMBRE_METODO, porcentajeComision, type Canal, type Comisiones, type MetodoPago, type Producto, type Venta } from '../data/tipos';
 import { dinero } from '../lib/dinero';
+import { rangoDe } from '../lib/fechas';
 import { nuevoId } from '../lib/id';
 import { Encabezado } from '../componentes/Encabezado';
 import { Icono } from '../componentes/Icono';
@@ -24,6 +25,8 @@ export function Vender({ regresar, ir }: { regresar: () => void; ir: (p: 'produc
   const [guardando, setGuardando] = useState(false);
   const [hojaCobro, setHojaCobro] = useState(false);
   const [comisiones, setComisiones] = useState<Comisiones>(CONFIG_INICIAL.comisiones);
+  const [ventasHoy, setVentasHoy] = useState<Venta[] | null>(null);
+  const [cancelando, setCancelando] = useState<string | null>(null);
   const temporizador = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -98,14 +101,50 @@ export function Vender({ regresar, ir }: { regresar: () => void; ir: (p: 'produc
     }
   }
 
+  // Ventas de hoy: para corregir una venta que ya no se puede "Deshacer" (heurística 03: control y libertad)
+  async function abrirVentasHoy() {
+    setVentasHoy([]);
+    const r = rangoDe('hoy');
+    try {
+      const v = await a.ventasEntre(r.desde, r.hasta);
+      setVentasHoy([...v].sort((x, y) => y.creadaEn.localeCompare(x.creadaEn)));
+    } catch {
+      setVentasHoy(null);
+      mostrar({ tipo: 'error', texto: 'No se pudieron cargar las ventas. Revisa tu internet.' }, 4000);
+    }
+  }
+
+  async function cancelarVenta(v: Venta) {
+    if (cancelando) return;
+    if (!window.confirm(`¿Cancelar la venta de ${dinero(v.total)}? Se quita de tus números.`)) return;
+    setCancelando(v.id);
+    try {
+      await a.borrarVenta(v.id);
+      setVentasHoy((l) => l?.filter((x) => x.id !== v.id) ?? null);
+    } catch {
+      mostrar({ tipo: 'error', texto: 'No se pudo cancelar la venta' }, 4000);
+    } finally {
+      setCancelando(null);
+    }
+  }
+
   return (
     <main className="pantalla vender">
-      <Encabezado titulo="Vender" onRegresar={regresar} />
+      <Encabezado
+        titulo="Vender"
+        onRegresar={regresar}
+        accion={
+          <button type="button" className="btn-con-texto" onClick={abrirVentasHoy}>
+            <Icono nombre="lista" />
+            <span>Ventas de hoy</span>
+          </button>
+        }
+      />
 
       <div className="aviso-zona" aria-live="polite">
         {aviso && (
           <div className={aviso.tipo === 'ok' ? 'aviso aviso-ok' : 'aviso aviso-error'}>
-            {aviso.tipo === 'ok' && <Icono nombre="palomita" tam={24} grosor={2.6} />}
+            {aviso.tipo === 'ok' && <Icono nombre="palomita" />}
             <span>{aviso.texto}</span>
             {aviso.tipo === 'ok' && (
               <button type="button" className="aviso-deshacer" onClick={() => deshacer(aviso.ventaId)}>
@@ -140,7 +179,7 @@ export function Vender({ regresar, ir }: { regresar: () => void; ir: (p: 'produc
                     {c}
                   </span>
                   <button type="button" className="producto-menos" onClick={() => cambiar(p.id, -1)} aria-label={`Quitar un ${p.nombre}`}>
-                    <Icono nombre="menos" tam={22} grosor={3} />
+                    <Icono nombre="menos" />
                   </button>
                 </>
               )}
@@ -156,7 +195,8 @@ export function Vender({ regresar, ir }: { regresar: () => void; ir: (p: 'produc
         </div>
         <div className="barra-orden-acciones">
           <button type="button" className="btn-limpiar" onClick={() => setOrden({})} disabled={piezas === 0} aria-label="Borrar la orden">
-            <Icono nombre="basura" tam={28} />
+            <Icono nombre="basura" />
+            <span>Borrar</span>
           </button>
           <button type="button" className="btn btn-verde btn-cobrar" onClick={() => setHojaCobro(true)} disabled={piezas === 0 || guardando}>
             {guardando ? 'Guardando…' : 'Cobrar'}
@@ -172,31 +212,64 @@ export function Vender({ regresar, ir }: { regresar: () => void; ir: (p: 'produc
               <span className="hoja-cobro-total">{dinero(total)}</span>
             </div>
             <button type="button" className="metodo metodo-principal" onClick={() => cobrar('efectivo', 'mostrador')}>
-              <Icono nombre="billete" tam={36} />
+              <Icono nombre="billete" tam={32} />
               Efectivo
             </button>
             <div className="metodos">
               <button type="button" className="metodo" onClick={() => cobrar('transferencia', 'mostrador')}>
-                <Icono nombre="transferencia" tam={30} />
+                <Icono nombre="transferencia" />
                 Transferencia
               </button>
               <button type="button" className="metodo" onClick={() => cobrar('tarjeta', 'mostrador')}>
-                <Icono nombre="tarjeta" tam={30} />
+                <Icono nombre="tarjeta" />
                 Tarjeta
               </button>
             </div>
             <div className="teclado-titulo hoja-cobro-sub">
-              <Icono nombre="moto" tam={22} /> Pedido de app
+              <Icono nombre="moto" /> Pedido de app
             </div>
             <div className="metodos metodos-3">
               {(['rappi', 'uber', 'didi'] as const).map((c) => (
-                <button key={c} type="button" className={`metodo metodo-app app-${c}`} onClick={() => cobrar('app', c)}>
+                <button key={c} type="button" className="metodo metodo-app" onClick={() => cobrar('app', c)}>
+                  <span className={`punto-app app-${c}`} aria-hidden="true" />
                   {NOMBRE_CANAL[c]}
                 </button>
               ))}
             </div>
             <button type="button" className="btn btn-claro" onClick={() => setHojaCobro(false)}>
               Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {ventasHoy && (
+        <div className="teclado-fondo" role="dialog" aria-modal="true" aria-label="Ventas de hoy">
+          <div className="teclado hoja-lista">
+            <div className="hoja-cobro-arriba">
+              <span className="teclado-titulo">Ventas de hoy</span>
+              <span className="detalle-gris">{ventasHoy.length === 1 ? '1 venta' : `${ventasHoy.length} ventas`}</span>
+            </div>
+            <div className="lista-movs">
+              {ventasHoy.length === 0 && <p className="detalle-gris">Todavía no hay ventas hoy.</p>}
+              {ventasHoy.map((v) => (
+                <div key={v.id} className="mov">
+                  <div className="mov-info">
+                    <span className="mov-titulo">
+                      {dinero(v.total)} · {v.canal === 'mostrador' ? NOMBRE_METODO[v.metodo] : NOMBRE_CANAL[v.canal]}
+                    </span>
+                    <span className="mov-detalle">
+                      {new Date(v.creadaEn).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })} · {v.items.map((i) => `${i.cantidad} ${i.nombre}`).join(', ')}
+                    </span>
+                  </div>
+                  <button type="button" className="btn-quitar" onClick={() => cancelarVenta(v)} disabled={cancelando !== null}>
+                    {cancelando === v.id ? 'Cancelando…' : 'Cancelar'}
+                  </button>
+                </div>
+              ))}
+            </div>
+            <button type="button" className="btn btn-claro" onClick={() => setVentasHoy(null)}>
+              Cerrar
             </button>
           </div>
         </div>

@@ -20,12 +20,34 @@ const horaBonita = (h: number) => {
   return `${f(h)} a ${f(h + 1)} ${h + 1 < 12 || h + 1 === 24 ? 'am' : 'pm'}`;
 };
 
-function Tarjeta({ icono, titulo, children }: { icono: NombreIcono; titulo: string; children: ReactNode }) {
+/**
+ * Una herramienta. Las de consulta van plegadas con una frase de resumen (minimalismo: primero
+ * lo que pide acción, el detalle a un toque); las que piden acción van abiertas.
+ */
+function Tarjeta({ icono, titulo, resumen, children }: { icono: NombreIcono; titulo: string; resumen?: string; children: ReactNode }) {
+  if (resumen !== undefined)
+    return (
+      <details className="tarjeta-negocio plegable">
+        <summary>
+          <span className="icono-acento">
+            <Icono nombre={icono} />
+          </span>
+          <span className="plegable-texto">
+            <span className="tarjeta-negocio-titulo">{titulo}</span>
+            <span className="nota">{resumen}</span>
+          </span>
+          <span className="plegable-flecha">
+            <Icono nombre="siguiente" />
+          </span>
+        </summary>
+        {children}
+      </details>
+    );
   return (
     <section className="tarjeta-negocio">
       <h2 className="tarjeta-negocio-titulo">
         <span className="icono-acento">
-          <Icono nombre={icono} tam={26} />
+          <Icono nombre={icono} />
         </span>
         {titulo}
       </h2>
@@ -62,7 +84,12 @@ export function MiNegocio({ regresar, irDinero, irProductos }: { regresar: () =>
   async function guardarMeta(n: number) {
     if (!d) return;
     setTecladoMeta(false);
-    await a.guardarConfig({ ...d.config, metaSemanal: n });
+    try {
+      await a.guardarConfig({ ...d.config, metaSemanal: n });
+    } catch {
+      setError(true);
+      return;
+    }
     cargar();
   }
 
@@ -70,7 +97,13 @@ export function MiNegocio({ regresar, irDinero, irProductos }: { regresar: () =>
     return (
       <main className="pantalla mi-negocio">
         <Encabezado titulo="Mi negocio" onRegresar={regresar} />
-        <div className="aviso aviso-error">No pude sacar tus números. Revisa el internet.</div>
+        <div className="aviso aviso-error">
+          <Icono nombre="alerta" />
+          <span>No se pudieron sacar tus números. Revisa tu internet.</span>
+          <button type="button" className="aviso-deshacer" onClick={cargar}>
+            Intentar otra vez
+          </button>
+        </div>
       </main>
     );
   if (!d)
@@ -93,6 +126,18 @@ export function MiNegocio({ regresar, irDinero, irProductos }: { regresar: () =>
   const maxHora = topHoras[0]?.total ?? 1;
   const totalApartar = d.apartar.reduce((s, x) => s + x.monto, 0);
   const perdido = d.merma.valorTirado + d.merma.valorDiferencia;
+  const peorApp = apps.length && mostrador ? apps.reduce((x, y) => (y.porCada100 < x.porCada100 ? y : x)) : null;
+
+  // Lo más importante: máximo 3 cosas que piden hacer algo, en orden de cuánto dinero está en juego.
+  const importantes: { texto: ReactNode; tono: 'alerta' | 'ok' }[] = [];
+  for (const al of d.alertas)
+    for (const im of al.productos.slice(0, 1))
+      importantes.push({ tono: 'alerta', texto: <>El {al.insumo.nombre.toLowerCase()} subió {pct(al.cambio)}: cobra el {im.producto.nombre.toLowerCase()} a <b>{dinero(im.precioSugerido)}</b> para ganar lo mismo.</> });
+  if (peorApp && peorApp.porCada100 <= 0) importantes.push({ tono: 'alerta', texto: <>En {NOMBRE_CANAL[peorApp.canal]} estás <b>perdiendo dinero</b>: sube tus precios en esa app.</> });
+  if (perdido > 0) importantes.push({ tono: 'alerta', texto: <>En 4 semanas se perdieron <b>{dinero(perdido)}</b> en insumos tirados o porciones de más.</> });
+  if (d.equilibrio && d.ventasHoy < d.equilibrio.diario) importantes.push({ tono: 'alerta', texto: <>Hoy te faltan <b>{dinero(d.equilibrio.diario - d.ventasHoy)}</b> de venta para cubrir tus gastos.</> });
+  if (sinReceta.length > 0) importantes.push({ tono: 'alerta', texto: <>Anota la receta de {sinReceta.length === 1 ? '1 producto' : `${sinReceta.length} productos`} para saber cuánto te deja{sinReceta.length === 1 ? '' : 'n'}.</> });
+  if (importantes.length === 0) importantes.push({ tono: 'ok', texto: <>Todo en orden: no hay nada urgente esta semana.</> });
 
   return (
     <main className="pantalla mi-negocio">
@@ -100,6 +145,18 @@ export function MiNegocio({ regresar, irDinero, irProductos }: { regresar: () =>
       <p className="explica">Consejos con lo que pasó en las últimas 4 semanas.</p>
 
       {sinVentas && <div className="aviso aviso-alerta">Todavía no hay ventas suficientes. Usa la app unos días y aquí aparecerán tus números.</div>}
+
+      {!sinVentas && (
+        <section className="tarjeta-importante" aria-label="Lo más importante">
+          <h2 className="tarjeta-pasos-titulo">Lo más importante</h2>
+          {importantes.slice(0, 3).map((x, i) => (
+            <div key={i} className={`importante ${x.tono}`}>
+              <Icono nombre={x.tono === 'ok' ? 'palomita' : 'alerta'} />
+              <span>{x.texto}</span>
+            </div>
+          ))}
+        </section>
+      )}
 
       {/* 8. Meta de la semana */}
       <Tarjeta icono="grafica" titulo="Tu meta de la semana">
@@ -110,9 +167,13 @@ export function MiNegocio({ regresar, irDinero, irProductos }: { regresar: () =>
                 <>
                   <b>¡Lo lograste!</b> Llevas {dinero(d.meta.llevas)} de ganancia, tu meta era {dinero(d.meta.meta)}.
                 </>
+              ) : d.meta.llevas < 0 ? (
+                <>
+                  Esta semana vas <b>perdiendo {dinero(-d.meta.llevas)}</b>. Para llegar a tu meta de {dinero(d.meta.meta)} te faltan <b>{dinero(d.meta.falta)}</b> de ganancia.
+                </>
               ) : (
                 <>
-                  Llevas <b>{dinero(Math.max(d.meta.llevas, 0))}</b> de {dinero(d.meta.meta)}. Te faltan <b>{dinero(d.meta.falta)}</b>.
+                  Llevas <b>{dinero(d.meta.llevas)}</b> de ganancia de {dinero(d.meta.meta)}. Te faltan <b>{dinero(d.meta.falta)}</b>.
                 </>
               )}
             </p>
@@ -183,7 +244,7 @@ export function MiNegocio({ regresar, irDinero, irProductos }: { regresar: () =>
       )}
 
       {/* 2. Alertas de precios */}
-      <Tarjeta icono="documento" titulo="Precios de tus compras">
+      <Tarjeta icono="documento" titulo="Precios de tus compras" resumen={d.alertas.length === 0 ? 'Sin subidas fuertes' : undefined}>
         {d.alertas.length === 0 ? (
           <p className="frase">Sin subidas fuertes en tus compras recientes.</p>
         ) : (
@@ -207,7 +268,7 @@ export function MiNegocio({ regresar, irDinero, irProductos }: { regresar: () =>
       </Tarjeta>
 
       {/* 1. Cuánto deja cada producto */}
-      <Tarjeta icono="vender" titulo="Lo que te deja cada producto">
+      <Tarjeta icono="vender" titulo="Lo que te deja cada producto" resumen={masDeja ? `El que más te deja: ${masDeja.producto.nombre.toLowerCase()}` : 'Anota tus recetas para verlo'}>
         {masDeja && (
           <p className="frase">
             Lo que más te deja es el <b>{masDeja.producto.nombre.toLowerCase()}</b> ({pct(masDeja.margen ?? 0)} de cada venta)
@@ -248,7 +309,7 @@ export function MiNegocio({ regresar, irDinero, irProductos }: { regresar: () =>
       </Tarjeta>
 
       {/* 3. Apps de delivery */}
-      <Tarjeta icono="moto" titulo="¿Te conviene vender por apps?">
+      <Tarjeta icono="moto" titulo="¿Te conviene vender por apps?" resumen={peorApp ? `Por ${NOMBRE_CANAL[peorApp.canal]} te queda ${dinero(peorApp.porCada100)} de cada $100` : 'Sin ventas por apps todavía'}>
         {apps.length === 0 || !mostrador ? (
           <p className="frase">Cuando tengas ventas por Rappi, Uber o DiDi aquí verás cuánto te deja cada una contra el mostrador.</p>
         ) : (
@@ -279,7 +340,7 @@ export function MiNegocio({ regresar, irDinero, irProductos }: { regresar: () =>
 
       {/* 5. Mejores días y horas */}
       {!sinVentas && (
-        <Tarjeta icono="reloj" titulo="Tus mejores días y horas">
+        <Tarjeta icono="reloj" titulo="Tus mejores días y horas" resumen={d.patron.mejorDia !== null ? `Tu mejor día: ${NOMBRE_DIA[d.patron.mejorDia]}` : 'Todavía sin datos'}>
           {d.patron.mejorDia !== null && (
             <p className="frase">
               Tu mejor día es el <b>{NOMBRE_DIA[d.patron.mejorDia]}</b> ({dinero(d.patron.porDia[d.patron.mejorDia].promedio)} en promedio)
@@ -330,9 +391,9 @@ export function MiNegocio({ regresar, irDinero, irProductos }: { regresar: () =>
       )}
 
       {/* 7. Merma */}
-      <Tarjeta icono="basura" titulo="Lo que se pierde">
+      <Tarjeta icono="basura" titulo="Lo que se pierde" resumen={perdido > 0 ? `${dinero(perdido)} en 4 semanas` : 'Sin desperdicio a la vista'}>
         {perdido <= 0 ? (
-          <p className="frase">No se ve desperdicio en las últimas 4 semanas. Si algo se echa a perder, anótalo en Inventario → "Se echó a perder".</p>
+          <p className="frase">No se ve desperdicio en las últimas 4 semanas. Si algo se echa a perder, anótalo en Inventario: toca "Sacar" y elige "Se echó a perder".</p>
         ) : (
           <>
             <p className="frase">

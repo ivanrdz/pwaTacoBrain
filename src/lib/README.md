@@ -69,6 +69,10 @@ Decisiones:
 
 Decisión: **palabras clave, no IA**, para entender la pregunta. Funciona sin internet extra, no cuesta, siempre responde igual y cubre lo que un taquero pregunta. Si en campo aparecen preguntas que no entiende, se agregan palabras (hay pruebas para cada frase).
 
+### `validaciones.ts` — prevenir errores antes de guardar
+
+- `ticketParecido(registrados, nuevo)`: busca un gasto que parezca el mismo ticket (misma fecha, mismo total con tolerancia de 50 centavos y mismo proveedor sin importar mayúsculas, acentos ni puntuación; si a uno le falta el proveedor, basta fecha y total). La pantalla de foto pregunta antes de guardar un repetido.
+
 ### `fechas.ts`
 
 `rangoDe(periodo)` regresa `desde`/`hasta` (hasta exclusivo) y el nombre para la voz. `fechaISO` da `YYYY-MM-DD` en **hora local** y `fechaBonita` "Hoy", "Ayer" o "lunes 3 de noviembre".
